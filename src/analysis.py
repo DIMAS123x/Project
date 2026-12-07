@@ -39,13 +39,102 @@ def top_category(records):
     return best_name, totals[best_name]
 
 
+def sales_by_month(records):
+    """Aggregate total sales by YYYY-MM in chronological order."""
+    totals = {}
+    for row in records:
+        ym = row["year_month"]
+        totals[ym] = totals.get(ym, 0.0) + row["sales"]
+    return dict(sorted(totals.items()))
+
+
+def sales_by_year(records):
+    """Aggregate total sales by year."""
+    totals = {}
+    for row in records:
+        year = row["year"]
+        totals[year] = totals.get(year, 0.0) + row["sales"]
+    return dict(sorted(totals.items()))
+
+
+def compare_cities(records, city_a, city_b):
+    """Return total sales and order-line counts for two cities."""
+    stats = {
+        city_a: {"sales": 0.0, "rows": 0},
+        city_b: {"sales": 0.0, "rows": 0},
+    }
+    for row in records:
+        city = row["city"]
+        if city in stats:
+            stats[city]["sales"] += row["sales"]
+            stats[city]["rows"] += 1
+    return stats
+
+
+def average_unit_price(records):
+    """Compute sales / quantity per row and return the overall mean."""
+    unit_prices = [
+        row["sales"] / row["quantity"]
+        for row in records
+        if row["quantity"] > 0
+    ]
+    if not unit_prices:
+        return 0.0
+    return sum(unit_prices) / len(unit_prices)
+
+
+def build_answers_text(records):
+    """Format all required summary answers as plain text."""
+    rows_count = count_rows(records)
+    total = total_sales(records)
+    avg = average_sales(records)
+    cat_totals = sales_by_category(records)
+    best_cat, best_cat_val = top_category(records)
+    monthly = sales_by_month(records)
+    best_month = max(monthly, key=monthly.get)
+    yearly = sales_by_year(records)
+    cities = compare_cities(records, "New York City", "Los Angeles")
+    ny = cities["New York City"]
+    la = cities["Los Angeles"]
+    unit_price_avg = average_unit_price(records)
+
+    lines = [
+        f"Строк в файле: {rows_count}",
+        f"Общая выручка: {total:,.2f} USD",
+        f"Средняя выручка по позиции: {avg:,.2f} USD",
+        f"Самая доходная категория: {best_cat} ({best_cat_val:,.2f} USD)",
+        "Выручка по категориям:",
+    ]
+    for cat, val in sorted(cat_totals.items(), key=lambda x: x[1], reverse=True):
+        lines.append(f"  {cat}: {val:,.2f} USD")
+
+    lines.append(f"Месяц с максимальной выручкой: {best_month} ({monthly[best_month]:,.2f} USD)")
+    lines.append("Выручка по годам:")
+    for year, val in yearly.items():
+        lines.append(f"  {year}: {val:,.2f} USD")
+
+    lines.extend(
+        [
+            "Сравнение двух городов:",
+            f"  New York City: {ny['sales']:,.2f} USD ({ny['rows']} позиций)",
+            f"  Los Angeles: {la['sales']:,.2f} USD ({la['rows']} позиций)",
+            f"Средняя цена за единицу товара (Sales / Quantity): {unit_price_avg:,.2f} USD",
+        ]
+    )
+    return "\n".join(lines) + "\n"
+
+
+def save_answers(text, output_path=RESULTS_PATH):
+    """Write computed answers to results/answers.txt."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(text, encoding="utf-8")
+
+
 def main():
     records = load_records()
-    print(f"Строк в файле: {count_rows(records)}")
-    print(f"Общая выручка: {total_sales(records):.2f} USD")
-    print(f"Средняя выручка по строке: {average_sales(records):.2f} USD")
-    best_cat, best_val = top_category(records)
-    print(f"Самая доходная категория: {best_cat} ({best_val:.2f} USD)")
+    answers_text = build_answers_text(records)
+    print(answers_text)
+    save_answers(answers_text)
 
 
 if __name__ == "__main__":
