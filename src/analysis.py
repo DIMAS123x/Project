@@ -1,11 +1,15 @@
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 
 from load_data import load_records
 
 
 RESULTS_PATH = Path(__file__).resolve().parent.parent / "results" / "answers.txt"
+CHARTS_DIR = Path(__file__).resolve().parent.parent / "charts"
 
 
 def count_rows(records):
@@ -150,12 +154,65 @@ def run_numpy_analysis(records):
     print("  первые 3 строки:\n", table[:3, :2])
 
 
+def plot_monthly_sales(records, charts_dir=CHARTS_DIR):
+    """Save line chart of monthly revenue."""
+    monthly = sales_by_month(records)
+    months = list(monthly.keys())
+    values = list(monthly.values())
+
+    fig, ax = plt.subplots(figsize=(10, 4.5))
+    ax.plot(months, values, marker="o", markersize=3.5, linewidth=1.8, color="#2b5c8f")
+    ax.set_title("Выручка по месяцам (2015-2018)")
+    ax.set_xlabel("Месяц")
+    ax.set_ylabel("Выручка, USD")
+    ax.set_xticks(range(0, len(months), 6))
+    ax.set_xticklabels([months[i] for i in range(0, len(months), 6)], rotation=45, ha="right")
+    ax.grid(True, linestyle="--", alpha=0.4)
+    fig.savefig(charts_dir / "monthly_sales.png", dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_by_category(records, charts_dir=CHARTS_DIR):
+    """Save bar chart of total revenue by product category."""
+    cat_totals = sales_by_category(records)
+    sorted_items = sorted(cat_totals.items(), key=lambda x: x[1], reverse=True)
+    categories = [item[0] for item in sorted_items]
+    values = [item[1] for item in sorted_items]
+
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    bars = ax.bar(categories, values, color=["#2b5c8f", "#4a89aa", "#7cb5c9"], width=0.55)
+    ax.set_ylim(0, max(values) * 1.12)
+    ax.set_title("Выручка по категориям товаров")
+    ax.set_xlabel("Категория")
+    ax.set_ylabel("Выручка, USD")
+    ax.grid(axis="y", linestyle="--", alpha=0.4)
+    for bar, val in zip(bars, values):
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            val + max(values) * 0.02,
+            f"{val:,.0f}",
+            ha="center",
+            va="bottom",
+            fontsize=9,
+        )
+    fig.savefig(charts_dir / "by_category.png", dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+
+def build_charts(records, charts_dir=CHARTS_DIR):
+    """Generate and save all Matplotlib charts."""
+    charts_dir.mkdir(parents=True, exist_ok=True)
+    plot_monthly_sales(records, charts_dir)
+    plot_by_category(records, charts_dir)
+
+
 def main():
     records = load_records()
     answers_text = build_answers_text(records)
     print(answers_text)
     save_answers(answers_text)
     run_numpy_analysis(records)
+    build_charts(records)
 
 
 if __name__ == "__main__":
