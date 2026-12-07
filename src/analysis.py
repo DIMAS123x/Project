@@ -199,11 +199,43 @@ def plot_by_category(records, charts_dir=CHARTS_DIR):
     plt.close(fig)
 
 
+def plot_sales_histogram(records, charts_dir=CHARTS_DIR):
+    """Save histogram of sales values up to 1000 USD (95.3% of rows)."""
+    sales_values = [row["sales"] for row in records if row["sales"] <= 1000]
+
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    ax.hist(sales_values, bins=25, color="#4a89aa", edgecolor="white")
+    ax.set_title("Распределение выручки по позициям (до 1000 USD)")
+    ax.set_xlabel("Выручка по позиции, USD")
+    ax.set_ylabel("Количество позиций")
+    ax.grid(axis="y", linestyle="--", alpha=0.4)
+    fig.savefig(charts_dir / "sales_histogram.png", dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_sales_vs_profit(records, charts_dir=CHARTS_DIR):
+    """Save scatter plot comparing sales and profit."""
+    sales_values = [row["sales"] for row in records]
+    profit_values = [row["profit"] for row in records]
+
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    ax.scatter(sales_values, profit_values, alpha=0.4, s=16, color="#2b5c8f")
+    ax.axhline(0, color="#c0392b", linestyle="--", linewidth=1)
+    ax.set_title("Зависимость прибыли от суммы продажи")
+    ax.set_xlabel("Выручка по позиции, USD")
+    ax.set_ylabel("Прибыль, USD")
+    ax.grid(True, linestyle="--", alpha=0.4)
+    fig.savefig(charts_dir / "sales_vs_profit.png", dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+
 def build_charts(records, charts_dir=CHARTS_DIR):
     """Generate and save all Matplotlib charts."""
     charts_dir.mkdir(parents=True, exist_ok=True)
     plot_monthly_sales(records, charts_dir)
     plot_by_category(records, charts_dir)
+    plot_sales_histogram(records, charts_dir)
+    plot_sales_vs_profit(records, charts_dir)
 
 
 def main():
