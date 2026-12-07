@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import numpy as np
+
 from load_data import load_records
 
 
@@ -130,11 +132,30 @@ def save_answers(text, output_path=RESULTS_PATH):
     output_path.write_text(text, encoding="utf-8")
 
 
+def run_numpy_analysis(records):
+    """Compute NumPy statistics, boolean mask filter, and 2D slice."""
+    values = np.array([row["sales"] for row in records], dtype=float)
+    above_average = values[values > values.mean()]
+    table = np.array(
+        [[row["sales"], row["quantity"]] for row in records],
+        dtype=float,
+    )
+
+    print("NumPy (столбец Sales):")
+    print("  shape:", values.shape)
+    print(f"  mean: {values.mean():.2f}, max: {values.max():.2f}")
+    print("  выше среднего:", len(above_average))
+    print("NumPy таблица [Sales, Quantity]:")
+    print("  shape:", table.shape)
+    print("  первые 3 строки:\n", table[:3, :2])
+
+
 def main():
     records = load_records()
     answers_text = build_answers_text(records)
     print(answers_text)
     save_answers(answers_text)
+    run_numpy_analysis(records)
 
 
 if __name__ == "__main__":
