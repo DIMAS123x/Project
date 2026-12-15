@@ -30,4 +30,4 @@
 
 ## Дашборд DataLens
 
-Раздел `dashboard/` пока оставлен как заготовка. Ссылка на публичный дашборд появится в `dashboard/LINK.txt`, а его снимок в `dashboard/dashboard.png`.
+https://datalens.yandex/gybljyb0f458y?_share_link=public
